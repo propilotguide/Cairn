@@ -1,0 +1,54 @@
+/* Tokens from the Cairn mockup */
+:root {
+  --stone: #f4f2ee;
+  --card: #ffffff;
+  --ink: #1c1f1d;
+  --ink-2: #4a4e4b;
+  --muted: #5e625f;
+  --line: #e4e0d8;
+  --field: #d9d5cd;
+  --moss: #2f6b4f;
+  --moss-dark: #245540;
+  --moss-tint: #d6e6dc;
+  --ember: #c7652e;
+  --ember-dark: #7a3410;
+  --ember-tint: #fbede3;
+  --radius: 16px;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--stone); color: var(--ink); font-family: var(--font-body); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--moss); }
+
+.screen { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+.content { flex: 1; padding: 24px 20px 96px; display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font-size: 13px; color: var(--muted); font-weight: 500; }
+.title { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; }
+.card { background: var(--card); border-radius: var(--radius); padding: 12px 16px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.field input, .field textarea, .field select {
+  min-height: 48px; border-radius: 12px; border: 1.5px solid var(--field); background: var(--card);
+  padding: 10px 14px; font-size: 15px; font-weight: 400;
+}
+.btn { min-height: 52px; border-radius: 14px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; }
+.btn-primary { background: var(--moss); color: #fff; }
+.btn-dark { background: var(--ink); color: #fff; }
+.btn-outline { background: transparent; border: 1.5px solid var(--ink); }
+.warning { background: var(--ember-tint); color: var(--ember-dark); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.4; }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 72px; padding-bottom: env(safe-area-inset-bottom);
+  background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: center;
+}
+.tabbar-inner { width: 100%; max-width: 480px; display: flex; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500; }
+.tab[aria-current='page'] { color: var(--moss); font-weight: 600; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 88px; width: calc(100% - 40px); max-width: 440px;
+  background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center;
+}

@@ -1,0 +1,76 @@
+# habit-app (Cairn, working name)
+
+v1 core loop: habit builder with size check → one-tap logging with celebration → evening journal → rules-based monthly review.
+Stack: Next.js (App Router) + Supabase (Postgres, auth, RLS) + Vercel.
+
+Internal names stay neutral (`habit-app`) so renaming Cairn before launch is a text change, not a migration.
+
+## Setup
+
+1. **Supabase**: create a project. In Auth > URL Configuration, add `http://localhost:3000/auth/callback` (and your Vercel URL later) to the redirect URLs.
+2. **Database**: install the Supabase CLI, then:
+   ```
+   supabase link --project-ref <your-ref>
+   supabase db push
+   npm run db:types        # replaces the placeholder in types/database.ts
+   ```
+3. **Env**: copy `.env.example` to `.env.local` and fill in the URL and anon/publishable key.
+4. **Run**: `npm install && npm run dev`, open http://localhost:3000, sign in with a magic link.
+5. **Icons**: add `public/icons/icon-192.png` and `icon-512.png` for the installable app.
+6. **Deploy**: push to GitHub, import into Vercel, add the same env vars (set `NEXT_PUBLIC_SITE_URL` to the Vercel URL).
+
+## Folder map
+
+```
+app/
+  layout.tsx                 fonts, metadata, PWA settings
+  page.tsx                   redirects to /today
+  manifest.ts                installable web app
+  globals.css                design tokens from the mockup
+  (auth)/login/              magic-link sign-in
+  auth/callback/route.ts     exchanges the link code for a session
+  (app)/layout.tsx           bottom tab bar (Today, Habits, Review)
+  (app)/today/               habits for today, one-tap logging
+  (app)/habits/              habit list
+  (app)/habits/new/          habit builder with the size check
+  (app)/journal/             evening three lines
+  (app)/review/              monthly grow / keep / rework / shrink
+actions/                     server actions: reps, habits, journal, review
+components/
+  habit-list.tsx             optimistic logging, toast, every-5th-rep check-in
+  tab-bar.tsx
+lib/
+  supabase/                  server, browser and middleware clients
+  dates.ts                   local-date helpers (reps keyed by the user's day)
+  size-check.ts              the 2-minute rule
+  anchor.ts                  "After I…" display helper
+  review-copy.ts             suggestion labels and hints
+types/                       app types + generated database types
+middleware.ts                refreshes session, protects app routes
+supabase/migrations/0001_init.sql
+```
+
+## Database at a glance
+
+| Table | Purpose |
+| --- | --- |
+| `profiles` | Display name and time zone (created on sign-up) |
+| `roles`, `identities` | Who you're becoming (UI in v2) |
+| `habits` | Anchor, tiny action, full version, celebration, size estimate, setup notes, break-mode cue/reward |
+| `reps` | One per habit per local day, with size and an occasional 1–5 feeling score |
+| `misses` | One reason per missed day |
+| `journal_entries` | Evening three lines, one per day |
+| `reminders`, `push_subscriptions` | Approximate reminder time, learned time, web push devices |
+| `weekly_checkins`, `reviews` | Sunday habit check-in, monthly/quarterly review results |
+
+`month_review(p_month, p_today)` returns each habit's completion rate, average feeling and suggestion:
+`too_early` (<7 days), `rework` (done ≥50% but feels <2.5), `grow` (≥90%), `shrink` (<50%), else `keep`.
+
+Every table has row-level security: users only see their own rows. Child rows use composite foreign keys so they can't point at another user's habit.
+
+## Still to build in v1
+
+- Edit, pause and retire habits (action exists: `setHabitStatus`)
+- Miss reasons on the journal screen (action exists: `logMiss`)
+- Review edit sheet: apply grow/shrink changes with the user's OK
+- Reminders: web push sender (Supabase scheduled function or Vercel cron) using `reminders.approx_time`
