@@ -7,13 +7,11 @@ Internal names stay neutral (`habit-app`) so renaming Cairn before launch is a t
 
 ## Setup
 
-1. **Supabase**: create a project. In Auth > URL Configuration, add `http://localhost:3000/auth/callback` (and your Vercel URL later) to the redirect URLs.
-2. **Database**: install the Supabase CLI, then:
-   ```
-   supabase link --project-ref <your-ref>
-   supabase db push
-   npm run db:types        # replaces the placeholder in types/database.ts
-   ```
+1. **Supabase**: Cairn shares Bothy's project (`hdllonrjanhpcropdwqk`) but keeps every table in its own `cairn` schema, so Bothy's `public` tables are never touched. Sign-ins are shared between the two apps.
+   - The schema is already applied (`supabase/migrations/0001_init.sql`).
+   - Project Settings > Data API > **Exposed schemas**: add `cairn`. Without this the app gets "schema must be one of the following" errors.
+   - Auth > URL Configuration > **Redirect URLs**: add `http://localhost:3000/auth/callback` and `https://<your-vercel-domain>/auth/callback`.
+2. **Types** (optional, needs the Supabase CLI): `supabase link --project-ref hdllonrjanhpcropdwqk && npm run db:types`
 3. **Env**: copy `.env.example` to `.env.local` and fill in the URL and anon/publishable key.
 4. **Run**: `npm install && npm run dev`, open http://localhost:3000, sign in with a magic link.
 5. **Icons**: add `public/icons/icon-192.png` and `icon-512.png` for the installable app.

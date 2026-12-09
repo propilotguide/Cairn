@@ -4,6 +4,7 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
 import { cookies } from 'next/headers';
 import type { Database } from '@/types/database';
 import { localDate } from '@/lib/dates';
+import { DB_SCHEMA } from '@/lib/supabase/schema';
 
 // Use in Server Components, Server Actions and Route Handlers.
 export async function createClient() {
@@ -13,6 +14,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      db: { schema: DB_SCHEMA },
       cookies: {
         getAll() {
           return cookieStore.getAll();
