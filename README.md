@@ -15,7 +15,7 @@ Internal names stay neutral (`habit-app`) so renaming Cairn before launch is a t
 3. **Env**: copy `.env.example` to `.env.local` and fill in the URL and anon/publishable key.
 4. **Run**: `npm install && npm run dev`, open http://localhost:3000, sign in with a magic link.
 5. **Icons**: add `public/icons/icon-192.png` and `icon-512.png` for the installable app.
-6. **Deploy**: push to GitHub, import into Vercel, add the same env vars (set `NEXT_PUBLIC_SITE_URL` to the Vercel URL).
+6. **Deploy**: push to GitHub, import into Vercel, add the same env vars.
 
 ## Folder map
 
