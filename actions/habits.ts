@@ -5,10 +5,34 @@ import { revalidatePath } from 'next/cache';
 import { getSessionContext } from '@/lib/supabase/server';
 import { checkSize } from '@/lib/size-check';
 
+export type HabitFormValues = {
+  anchor: string;
+  tiny_action: string;
+  est_minutes: string;
+  full_action: string;
+  celebration: string;
+  setup_notes: string;
+};
+
 export type HabitFormState = {
   error?: string;
   sizeWarning?: { message: string; ideas: string[] };
+  // Echo of what was submitted. React 19 resets the form after an action,
+  // so the form uses these as defaults to put the user's input back.
+  values?: HabitFormValues;
 };
+
+function echo(form: FormData): HabitFormValues {
+  const g = (k: string) => String(form.get(k) ?? '');
+  return {
+    anchor: g('anchor'),
+    tiny_action: g('tiny_action'),
+    est_minutes: g('est_minutes'),
+    full_action: g('full_action'),
+    celebration: g('celebration'),
+    setup_notes: g('setup_notes'),
+  };
+}
 
 function text(form: FormData, key: string, max = 120): string | null {
   const v = String(form.get(key) ?? '').trim();
@@ -23,14 +47,14 @@ function parseHabitForm(form: FormData):
   | { ok: false; state: HabitFormState } {
   const anchor = text(form, 'anchor');
   const tiny = text(form, 'tiny_action');
-  if (!anchor || !tiny) return { ok: false, state: { error: 'Fill in "After I…" and "I will…".' } };
+  if (!anchor || !tiny) return { ok: false, state: { error: 'Fill in "After I…" and "I will…".', values: echo(form) } };
 
   const estRaw = Number(form.get('est_minutes'));
   const estMinutes = Number.isFinite(estRaw) && estRaw > 0 ? Math.round(estRaw) : null;
 
   const size = checkSize(estMinutes);
   if (!size.ok && form.get('confirm_size') !== 'on') {
-    return { ok: false, state: { sizeWarning: { message: size.message, ideas: size.ideas } } };
+    return { ok: false, state: { sizeWarning: { message: size.message, ideas: size.ideas }, values: echo(form) } };
   }
 
   return {
@@ -52,7 +76,7 @@ export async function createHabit(_prev: HabitFormState, form: FormData): Promis
 
   const { supabase, user } = await getSessionContext();
   const { error } = await supabase.from('habits').insert({ user_id: user.id, ...parsed.values });
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, values: echo(form) };
 
   revalidatePath('/today');
   revalidatePath('/habits');
@@ -66,7 +90,7 @@ export async function updateHabit(habitId: string, _prev: HabitFormState, form: 
 
   const { supabase } = await getSessionContext();
   const { error } = await supabase.from('habits').update(parsed.values).eq('id', habitId);
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, values: echo(form) };
 
   revalidatePath('/today');
   revalidatePath('/habits');
