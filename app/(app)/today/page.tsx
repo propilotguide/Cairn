@@ -5,6 +5,26 @@ import type { Habit, TodayHabit } from '@/types/app';
 
 export const dynamic = 'force-dynamic';
 
+// How far back the streak badge looks. Longer streaks show as "60+".
+const STREAK_WINDOW_DAYS = 60;
+
+// Dates are plain YYYY-MM-DD strings in the user's timezone, so step them in UTC.
+function shiftDate(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function streakEndingYesterday(days: Set<string>, today: string): number {
+  let n = 0;
+  let d = shiftDate(today, -1);
+  while (days.has(d)) {
+    n++;
+    d = shiftDate(d, -1);
+  }
+  return n;
+}
+
 export default async function TodayPage() {
   const { supabase, user, today, timezone, displayName } = await getSessionContext();
 
@@ -15,11 +35,18 @@ export default async function TodayPage() {
       .eq('status', 'active')
       .order('sort_order')
       .order('created_at'),
-    supabase.from('reps').select('habit_id').eq('rep_date', today),
+    supabase.from('reps').select('habit_id, rep_date').gte('rep_date', shiftDate(today, -STREAK_WINDOW_DAYS)).lte('rep_date', today),
   ]);
 
-  const doneIds = new Set((reps ?? []).map((r: { habit_id: string }) => r.habit_id));
-  const todayHabits: TodayHabit[] = ((habits ?? []) as Habit[]).map((h) => ({ ...h, doneToday: doneIds.has(h.id) }));
+  const repDays = new Map<string, Set<string>>();
+  for (const r of (reps ?? []) as { habit_id: string; rep_date: string }[]) {
+    if (!repDays.has(r.habit_id)) repDays.set(r.habit_id, new Set());
+    repDays.get(r.habit_id)!.add(r.rep_date);
+  }
+  const todayHabits: TodayHabit[] = ((habits ?? []) as Habit[]).map((h) => {
+    const days = repDays.get(h.id) ?? new Set<string>();
+    return { ...h, doneToday: days.has(today), streakBefore: streakEndingYesterday(days, today) };
+  });
 
   const { count: monthReps } = await supabase
     .from('reps')
@@ -36,8 +63,8 @@ export default async function TodayPage() {
           <span className="eyebrow">{dateLabel}</span>
           <h1 className="title">{displayName ? `Morning, ${displayName}` : 'Today'}</h1>
         </div>
-        <Link href="/habits/new" aria-label="New habit" style={{ width: 44, height: 44, borderRadius: 22, background: 'var(--ink)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <Link href="/habits/new" aria-label="New habit" style={{ width: 48, height: 48, borderRadius: 15, background: 'var(--ink)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </Link>
       </header>
 

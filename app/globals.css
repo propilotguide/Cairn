@@ -45,8 +45,11 @@ a { color: var(--moss); }
   background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: center;
 }
 .tabbar-inner { width: 100%; max-width: 480px; display: flex; }
-.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 500; }
+.tab-tile { width: 44px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; color: var(--ink-2); transition: background-color 150ms ease, color 150ms ease; }
 .tab[aria-current='page'] { color: var(--moss); font-weight: 600; }
+.tab[aria-current='page'] .tab-tile { background: var(--moss); color: #fff; }
+.tab:active .tab-tile { transform: scale(0.94); }
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 88px; width: calc(100% - 40px); max-width: 440px;

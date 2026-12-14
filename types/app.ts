@@ -11,7 +11,9 @@ export type Habit = {
   sort_order: number;
 };
 
-export type TodayHabit = Habit & { doneToday: boolean };
+// streakBefore: consecutive days with a rep, ending yesterday. The badge shows
+// streakBefore + 1 once today's rep is logged.
+export type TodayHabit = Habit & { doneToday: boolean; streakBefore: number };
 
 export type MonthReviewRow = {
   habit_id: string;

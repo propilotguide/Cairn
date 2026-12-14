@@ -43,6 +43,12 @@ export function HabitList({ habits }: { habits: TodayHabit[] }) {
 
   const doneCount = habits.filter((h) => done[h.id]).length;
 
+  // Today's rep counts toward the streak; the server window is 60 days.
+  const streakLabel = (h: TodayHabit) => {
+    const n = h.streakBefore + 1;
+    return n > 60 ? '60+' : String(n);
+  };
+
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -56,20 +62,35 @@ export function HabitList({ habits }: { habits: TodayHabit[] }) {
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>{anchorLabel(h.anchor)}</div>
             <div style={{ fontSize: 15, fontWeight: 600 }}>{h.tiny_action}</div>
           </div>
-          <button
-            onClick={() => toggle(h)}
-            aria-pressed={!!done[h.id]}
-            aria-label={`${done[h.id] ? 'Undo rep' : 'Log rep'}: ${h.tiny_action}`}
-            style={{
-              width: 44, height: 44, borderRadius: 22, border: '2px solid var(--moss)', padding: 0, cursor: 'pointer',
-              background: done[h.id] ? 'var(--moss)' : 'transparent', color: '#fff',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            {done[h.id] && (
+          <div style={{ position: 'relative', flex: 'none' }}>
+            <button
+              onClick={() => toggle(h)}
+              aria-pressed={!!done[h.id]}
+              aria-label={`${done[h.id] ? 'Undo rep' : 'Log rep'}: ${h.tiny_action}`}
+              style={{
+                width: 48, height: 48, borderRadius: 14, padding: 0, cursor: 'pointer',
+                border: done[h.id] ? 'none' : '2px solid var(--field)',
+                background: done[h.id] ? 'var(--moss)' : 'var(--card)',
+                color: done[h.id] ? '#fff' : 'var(--field)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'background-color 150ms ease',
+              }}
+            >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+            </button>
+            {done[h.id] && (
+              <span
+                aria-label={`${streakLabel(h)} day streak`}
+                style={{
+                  position: 'absolute', top: -7, right: -9, minWidth: 22, height: 20, padding: '0 5px', boxSizing: 'border-box',
+                  borderRadius: 10, background: 'var(--ember-dark)', color: '#fff', border: '2px solid var(--card)',
+                  fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+                }}
+              >
+                {streakLabel(h)}
+              </span>
             )}
-          </button>
+          </div>
         </div>
       ))}
 
