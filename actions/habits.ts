@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getSessionContext } from '@/lib/supabase/server';
 import { checkSize } from '@/lib/size-check';
 
-export type CreateHabitState = {
+export type HabitFormState = {
   error?: string;
   sizeWarning?: { message: string; ideas: string[] };
 };
@@ -15,36 +15,63 @@ function text(form: FormData, key: string, max = 120): string | null {
   return v ? v.slice(0, max) : null;
 }
 
-// The habit builder posts here. If the tiny version is over 2 minutes,
-// the first submit comes back with a size warning; the user either
-// shrinks it or ticks "keep it anyway" (confirm_size) and submits again.
-export async function createHabit(_prev: CreateHabitState, form: FormData): Promise<CreateHabitState> {
+// Reads the habit builder fields and applies the 2-minute size check.
+// If the tiny version is too big, the first submit comes back with a
+// warning; the user either shrinks it or ticks "keep it anyway".
+function parseHabitForm(form: FormData):
+  | { ok: true; values: Record<string, string | number | null> }
+  | { ok: false; state: HabitFormState } {
   const anchor = text(form, 'anchor');
   const tiny = text(form, 'tiny_action');
-  if (!anchor || !tiny) return { error: 'Fill in "After I…" and "I will…".' };
+  if (!anchor || !tiny) return { ok: false, state: { error: 'Fill in "After I…" and "I will…".' } };
 
   const estRaw = Number(form.get('est_minutes'));
   const estMinutes = Number.isFinite(estRaw) && estRaw > 0 ? Math.round(estRaw) : null;
 
   const size = checkSize(estMinutes);
   if (!size.ok && form.get('confirm_size') !== 'on') {
-    return { sizeWarning: { message: size.message, ideas: size.ideas } };
+    return { ok: false, state: { sizeWarning: { message: size.message, ideas: size.ideas } } };
   }
 
+  return {
+    ok: true,
+    values: {
+      anchor,
+      tiny_action: tiny,
+      full_action: text(form, 'full_action'),
+      celebration: text(form, 'celebration'),
+      setup_notes: text(form, 'setup_notes', 300),
+      est_minutes: estMinutes,
+    },
+  };
+}
+
+export async function createHabit(_prev: HabitFormState, form: FormData): Promise<HabitFormState> {
+  const parsed = parseHabitForm(form);
+  if (!parsed.ok) return parsed.state;
+
   const { supabase, user } = await getSessionContext();
-  const { error } = await supabase.from('habits').insert({
-    user_id: user.id,
-    anchor,
-    tiny_action: tiny,
-    full_action: text(form, 'full_action'),
-    celebration: text(form, 'celebration'),
-    setup_notes: text(form, 'setup_notes', 300),
-    est_minutes: estMinutes,
-  });
+  const { error } = await supabase.from('habits').insert({ user_id: user.id, ...parsed.values });
   if (error) return { error: error.message };
 
   revalidatePath('/today');
+  revalidatePath('/habits');
   redirect('/today');
+}
+
+// Bound with the habit id in the edit form: updateHabit.bind(null, id)
+export async function updateHabit(habitId: string, _prev: HabitFormState, form: FormData): Promise<HabitFormState> {
+  const parsed = parseHabitForm(form);
+  if (!parsed.ok) return parsed.state;
+
+  const { supabase } = await getSessionContext();
+  const { error } = await supabase.from('habits').update(parsed.values).eq('id', habitId);
+  if (error) return { error: error.message };
+
+  revalidatePath('/today');
+  revalidatePath('/habits');
+  revalidatePath('/review');
+  redirect('/habits');
 }
 
 export async function setHabitStatus(habitId: string, status: 'active' | 'paused' | 'retired') {
@@ -56,4 +83,21 @@ export async function setHabitStatus(habitId: string, status: 'active' | 'paused
   if (error) throw new Error(error.message);
   revalidatePath('/today');
   revalidatePath('/habits');
+  revalidatePath('/review');
+}
+
+// Form-friendly wrappers for the pause / resume / retire buttons.
+export async function pauseHabit(habitId: string) {
+  await setHabitStatus(habitId, 'paused');
+  redirect('/habits');
+}
+
+export async function resumeHabit(habitId: string) {
+  await setHabitStatus(habitId, 'active');
+  redirect('/habits');
+}
+
+export async function retireHabit(habitId: string) {
+  await setHabitStatus(habitId, 'retired');
+  redirect('/habits');
 }

@@ -61,3 +61,10 @@ export async function logMiss(habitId: string, reason: MissReason, note?: string
   if (error) throw new Error(error.message);
   revalidatePath('/journal');
 }
+
+export async function clearMiss(habitId: string) {
+  const { supabase, today } = await getSessionContext();
+  const { error } = await supabase.from('misses').delete().eq('habit_id', habitId).eq('miss_date', today);
+  if (error) throw new Error(error.message);
+  revalidatePath('/journal');
+}

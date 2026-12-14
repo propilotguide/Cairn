@@ -33,9 +33,12 @@ app/
   (app)/habits/new/          habit builder with the size check
   (app)/journal/             evening three lines
   (app)/review/              monthly grow / keep / rework / shrink
+  (app)/review/[habitId]/    apply a suggestion to one habit
 actions/                     server actions: reps, habits, journal, review
 components/
   habit-list.tsx             optimistic logging, toast, every-5th-rep check-in
+  habit-form.tsx             shared by new and edit habit
+  miss-reasons.tsx           one-tap reasons on the journal
   tab-bar.tsx
 lib/
   supabase/                  server, browser and middleware clients
@@ -66,9 +69,13 @@ supabase/migrations/0001_init.sql
 
 Every table has row-level security: users only see their own rows. Child rows use composite foreign keys so they can't point at another user's habit.
 
-## Still to build in v1
+## v1 status
 
-- Edit, pause and retire habits (action exists: `setHabitStatus`)
-- Miss reasons on the journal screen (action exists: `logMiss`)
-- Review edit sheet: apply grow/shrink changes with the user's OK
-- Reminders: web push sender (Supabase scheduled function or Vercel cron) using `reminders.approx_time`
+Done:
+- Habit builder with the 2-minute size check; edit, pause, resume and retire habits (`/habits/[id]`)
+- One-tap logging with the toast and the every-5th-rep check-in
+- Evening journal with a one-tap miss reason for each unlogged habit
+- Monthly review with grow / shrink / rework adjust screens (`/review/[habitId]`); accepted changes are recorded in `reviews.habit_changes`
+
+Still to build:
+- Reminders: web push (service worker + VAPID keys) and a scheduled sender using `reminders.approx_time`
