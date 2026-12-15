@@ -17,6 +17,17 @@ const TABS = [
     ),
   },
   {
+    href: '/stacks',
+    label: 'Stacks',
+    icon: (
+      <>
+        <path d="M12 3.5l8.5 4.25L12 12 3.5 7.75z" />
+        <path d="M3.5 12.25L12 16.5l8.5-4.25" />
+        <path d="M3.5 16.5L12 20.75l8.5-4.25" />
+      </>
+    ),
+  },
+  {
     href: '/habits',
     label: 'Habits',
     icon: (

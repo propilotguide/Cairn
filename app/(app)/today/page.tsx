@@ -1,19 +1,15 @@
 import Link from 'next/link';
 import { getSessionContext } from '@/lib/supabase/server';
 import { HabitList } from '@/components/habit-list';
+import { StackCard } from '@/components/stack-card';
+import { VariantToggle } from '@/components/variant-toggle';
+import { loadStacks, localTime, shiftDate } from '@/lib/stacks';
 import type { Habit, TodayHabit } from '@/types/app';
 
 export const dynamic = 'force-dynamic';
 
 // How far back the streak badge looks. Longer streaks show as "60+".
 const STREAK_WINDOW_DAYS = 60;
-
-// Dates are plain YYYY-MM-DD strings in the user's timezone, so step them in UTC.
-function shiftDate(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 function streakEndingYesterday(days: Set<string>, today: string): number {
   let n = 0;
@@ -25,10 +21,22 @@ function streakEndingYesterday(days: Set<string>, today: string): number {
   return n;
 }
 
-export default async function TodayPage() {
-  const { supabase, user, today, timezone, displayName } = await getSessionContext();
+function greeting(hhmm: string): string {
+  const h = Number(hhmm.slice(0, 2));
+  if (h < 12) return 'Morning';
+  if (h < 17) return 'Afternoon';
+  return 'Evening';
+}
 
-  const [{ data: habits }, { data: reps }] = await Promise.all([
+export default async function TodayPage() {
+  const { supabase, today, timezone, displayName, variant } = await getSessionContext();
+  const now = localTime(timezone);
+
+  const [stacks, { data: stackedRows }, { data: habits }, { data: reps }] = await Promise.all([
+    loadStacks(supabase, { today, timezone, variant }),
+    // Habits in any live stack (either variant) live inside their stack card,
+    // not in the standalone list.
+    supabase.from('stack_items').select('habit_id, stacks!inner(archived_at)').is('stacks.archived_at', null),
     supabase
       .from('habits')
       .select('id, anchor, tiny_action, full_action, celebration, sort_order')
@@ -38,52 +46,80 @@ export default async function TodayPage() {
     supabase.from('reps').select('habit_id, rep_date').gte('rep_date', shiftDate(today, -STREAK_WINDOW_DAYS)).lte('rep_date', today),
   ]);
 
+  const stacked = new Set(((stackedRows ?? []) as { habit_id: string }[]).map((r) => r.habit_id));
   const repDays = new Map<string, Set<string>>();
   for (const r of (reps ?? []) as { habit_id: string; rep_date: string }[]) {
     if (!repDays.has(r.habit_id)) repDays.set(r.habit_id, new Set());
     repDays.get(r.habit_id)!.add(r.rep_date);
   }
-  const todayHabits: TodayHabit[] = ((habits ?? []) as Habit[]).map((h) => {
-    const days = repDays.get(h.id) ?? new Set<string>();
-    return { ...h, doneToday: days.has(today), streakBefore: streakEndingYesterday(days, today) };
-  });
+  const standalone: TodayHabit[] = ((habits ?? []) as Habit[])
+    .filter((h) => !stacked.has(h.id))
+    .map((h) => {
+      const days = repDays.get(h.id) ?? new Set<string>();
+      return { ...h, doneToday: days.has(today), streakBefore: streakEndingYesterday(days, today) };
+    });
 
-  const { count: monthReps } = await supabase
-    .from('reps')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .gte('rep_date', `${today.slice(0, 7)}-01`);
+  // A stack is "Now" from its start time on; before that it waits under "Later".
+  const nowStacks = stacks.filter((s) => !s.starts_at || s.starts_at <= now);
+  const laterStacks = stacks.filter((s) => s.starts_at && s.starts_at > now);
+  // Unfinished stacks first, so the one to do next sits on top.
+  nowStacks.sort((a, b) => Number(a.doneCount === a.steps.length && a.steps.length > 0) - Number(b.doneCount === b.steps.length && b.steps.length > 0));
 
-  const dateLabel = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+  const dateLabel = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'long', month: 'short', day: 'numeric' }).format(new Date());
+  const nothingYet = stacks.length === 0 && standalone.length === 0;
 
   return (
     <main className="content">
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div>
           <span className="eyebrow">{dateLabel}</span>
-          <h1 className="title">{displayName ? `Morning, ${displayName}` : 'Today'}</h1>
+          <h1 className="title">{displayName ? `${greeting(now)}, ${displayName}` : 'Today'}</h1>
         </div>
-        <Link href="/habits/new" aria-label="New habit" style={{ width: 48, height: 48, borderRadius: 15, background: 'var(--ink)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </Link>
+        <VariantToggle value={variant} />
       </header>
 
-      {/* Identity card: v1 shows the month's votes. In v2 it shows the identity statement too. */}
-      <section style={{ background: 'var(--moss)', color: '#fff', borderRadius: 20, padding: '16px 18px' }}>
-        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--moss-tint)' }}>This month</span>
-        <p style={{ margin: '6px 0 0', fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700 }}>{monthReps ?? 0} stones added</p>
-      </section>
-
-      {todayHabits.length === 0 ? (
+      {nothingYet ? (
         <div className="card">
           <p style={{ margin: '0 0 12px' }}>No habits yet. Start with one that takes under 2 minutes.</p>
           <Link href="/habits/new" className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>Add your first habit</Link>
         </div>
       ) : (
-        <HabitList habits={todayHabits} />
+        <>
+          {nowStacks.length > 0 && (
+            <section className="today-section">
+              <h2 className="section-label">Now</h2>
+              {nowStacks.map((s) => <StackCard key={s.id} stack={s} />)}
+            </section>
+          )}
+
+          {stacks.length === 0 && (
+            <Link href="/stacks" className="card" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 12, minHeight: 56 }}>
+              <span style={{ flex: 1, fontSize: 14 }}>
+                {variant === 'travel' ? 'No travel stacks yet. Build a hotel version of your routine.' : 'Chain your habits into a stack: each one cues the next.'}
+              </span>
+              <span aria-hidden="true" style={{ color: 'var(--muted)', fontSize: 20 }}>›</span>
+            </Link>
+          )}
+
+          {standalone.length > 0 && (
+            <section className="today-section">
+              <HabitList habits={standalone} title="Today" />
+            </section>
+          )}
+
+          {laterStacks.length > 0 && (
+            <section className="today-section">
+              <h2 className="section-label">Later</h2>
+              {laterStacks.map((s) => <StackCard key={s.id} stack={s} later />)}
+            </section>
+          )}
+        </>
       )}
 
-      <Link href="/journal" className="btn btn-dark" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', marginTop: 'auto' }}>Evening journal</Link>
+      <div style={{ display: 'flex', gap: 10, marginTop: 'auto' }}>
+        <Link href="/habits/new" className="btn btn-outline" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', color: 'inherit' }}>New habit</Link>
+        <Link href="/journal" className="btn btn-dark" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>Evening journal</Link>
+      </div>
     </main>
   );
 }
