@@ -27,8 +27,11 @@ app/
   globals.css                design tokens from the mockup
   (auth)/login/              magic-link sign-in
   auth/callback/route.ts     exchanges the link code for a session
-  (app)/layout.tsx           bottom tab bar (Today, Habits, Review)
-  (app)/today/               habits for today, one-tap logging
+  (app)/layout.tsx           bottom tab bar (Today, Stacks, Habits, Review)
+  (app)/today/               Home/Travel switch, Now stack cards, standalone habits, Later stacks
+  (app)/stacks/              stack list and new-stack form
+  (app)/stacks/[id]/         links in order, 14-day history, weakest link, add/reorder/remove
+  (run)/stacks/[id]/run/     full-screen run mode: step → celebrate → stack complete
   (app)/habits/              habit list
   (app)/habits/new/          habit builder with the size check
   (app)/journal/             evening three lines
@@ -40,24 +43,30 @@ components/
   habit-form.tsx             shared by new and edit habit
   miss-reasons.tsx           one-tap reasons on the journal
   tab-bar.tsx
+  stack-card.tsx             a stack on Today, with Start/Resume and quick log
+  run-stack.tsx              the run-stack flow
+  stack-form.tsx, variant-toggle.tsx
 lib/
   supabase/                  server, browser and middleware clients
   dates.ts                   local-date helpers (reps keyed by the user's day)
   size-check.ts              the 2-minute rule
   anchor.ts                  "After I…" display helper
   review-copy.ts             suggestion labels and hints
+  stacks.ts                  stack loader, 14-day history, weakest link, add-link gate
 types/                       app types + generated database types
 middleware.ts                refreshes session, protects app routes
 supabase/migrations/0001_init.sql
+supabase/migrations/0002_stacks.sql
 ```
 
 ## Database at a glance
 
 | Table | Purpose |
 | --- | --- |
-| `profiles` | Display name and time zone (created on sign-up) |
+| `profiles` | Display name, time zone and which stack variant Today shows (created on sign-up) |
 | `roles`, `identities` | Who you're becoming (UI in v2) |
 | `habits` | Anchor, tiny action, full version, celebration, size estimate, setup notes, break-mode cue/reward |
+| `stacks`, `stack_items` | Habit stacks (home or travel, optional start time) and their links in order. `move_stack_item` / `remove_stack_item` keep positions 0..n-1 |
 | `reps` | One per habit per local day, with size and an occasional 1–5 feeling score |
 | `misses` | One reason per missed day |
 | `journal_entries` | Evening three lines, one per day |
@@ -76,6 +85,8 @@ Done:
 - One-tap logging with the toast and the every-5th-rep check-in
 - Evening journal with a one-tap miss reason for each unlogged habit
 - Monthly review with grow / shrink / rework adjust screens (`/review/[habitId]`); accepted changes are recorded in `reviews.habit_changes`
+
+- Habit stacks: stack cards on Today with a Home/Travel switch, full-screen run mode with tiny/full logging and a celebration after each link, stack summary with per-link 14-day history and weakest link, and a soft gate on adding links until every link hits 12 of 14 days
 
 Still to build:
 - Reminders: web push (service worker + VAPID keys) and a scheduled sender using `reminders.approx_time`

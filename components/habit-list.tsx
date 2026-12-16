@@ -5,7 +5,7 @@ import { logRep, rateRep, undoRep } from '@/actions/reps';
 import type { RepSize, TodayHabit } from '@/types/app';
 import { anchorLabel } from '@/lib/anchor';
 
-export function HabitList({ habits }: { habits: TodayHabit[] }) {
+export function HabitList({ habits, title = 'Habits', showStreak = true }: { habits: TodayHabit[]; title?: string; showStreak?: boolean }) {
   const [done, setDone] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(habits.map((h) => [h.id, h.doneToday])),
   );
@@ -52,7 +52,7 @@ export function HabitList({ habits }: { habits: TodayHabit[] }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h2 style={{ margin: 0, fontSize: 15 }}>Habits</h2>
+        <h2 style={{ margin: 0, fontSize: 15 }}>{title}</h2>
         <span className="eyebrow">{doneCount} of {habits.length} done</span>
       </div>
 
@@ -78,7 +78,7 @@ export function HabitList({ habits }: { habits: TodayHabit[] }) {
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
             </button>
-            {done[h.id] && (
+            {showStreak && done[h.id] && (
               <span
                 aria-label={`${streakLabel(h)} day streak`}
                 style={{

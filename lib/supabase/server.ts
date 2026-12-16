@@ -42,7 +42,7 @@ export async function getSessionContext() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('timezone, display_name')
+    .select('timezone, display_name, stack_variant')
     .eq('id', user.id)
     .single();
 
@@ -54,5 +54,6 @@ export async function getSessionContext() {
     timezone,
     displayName: (profile?.display_name as string | null) ?? null,
     today: localDate(timezone),
+    variant: (profile?.stack_variant === 'travel' ? 'travel' : 'home') as 'home' | 'travel',
   };
 }
