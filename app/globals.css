@@ -79,7 +79,7 @@ a { color: var(--moss); }
 .stack-progress span[data-done='true'] { background: var(--moss); }
 .stack-progress span[data-light] { background: rgba(255,255,255,0.28); }
 .stack-progress span[data-light][data-done='true'] { background: #fff; }
-.stack-progress.run span[data-current] { background: linear-gradient(90deg, var(--moss) 40%, var(--field) 40%); }
+.stack-progress.run-progress span[data-current] { background: linear-gradient(90deg, var(--moss) 40%, var(--field) 40%); }
 .run-celebrate .stack-progress span { background: rgba(255,255,255,0.28); }
 .run-celebrate .stack-progress span[data-done='true'] { background: #fff; }
 
@@ -104,6 +104,7 @@ a { color: var(--moss); }
 .run-versions dt { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
 .run-versions dd { margin: 0; font-size: 15px; }
 .run-upnext { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px dashed var(--field); border-radius: 14px; }
+.run-upnext .run-eyebrow { white-space: nowrap; flex: none; }
 .run-actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .run-actions .btn { width: 100%; min-height: 56px; font-size: 17px; }
 .run-btn-outline { background: transparent; border: 1.5px solid var(--moss); color: var(--moss-dark); }

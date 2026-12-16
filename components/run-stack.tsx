@@ -35,7 +35,7 @@ export function CairnStones({ total, done, light = false, size = 120 }: { total:
 function Segments({ steps, sizes, current }: { steps: StackStep[]; sizes: Record<string, RepSize | null>; current: number }) {
   const done = steps.filter((st) => sizes[st.habitId]).length;
   return (
-    <div className="stack-progress run" aria-label={`${done} of ${steps.length} done`}>
+    <div className="stack-progress run-progress" aria-label={`${done} of ${steps.length} done`}>
       {steps.map((st, i) => (
         <span key={st.itemId} data-done={!!sizes[st.habitId]} data-current={i === current || undefined} />
       ))}
