@@ -94,11 +94,12 @@ function SortableRow({ id, label, children }: { id: string; label: string; child
       aria-label={`Reorder ${label}`}
       className="drag-handle"
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" />
-        <circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" />
-        <circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
-      </svg>
+      <span className="drag-handle-tile" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 9l4-4 4 4" />
+          <path d="M8 15l4 4 4-4" />
+        </svg>
+      </span>
     </button>
   );
 
