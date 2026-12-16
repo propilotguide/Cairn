@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { logRep, rateRep, undoRep } from '@/actions/reps';
+import { reorderHabits } from '@/actions/habits';
+import { SortableList } from '@/components/sortable-list';
 import type { RepSize, TodayHabit } from '@/types/app';
 import { anchorLabel } from '@/lib/anchor';
 
-export function HabitList({ habits, title = 'Habits', showStreak = true }: { habits: TodayHabit[]; title?: string; showStreak?: boolean }) {
+type ListProps = { habits: TodayHabit[]; title?: string; showStreak?: boolean; reorderable?: boolean };
+
+export function HabitList({ habits, title = 'Habits', showStreak = true, reorderable = false }: ListProps) {
   const [done, setDone] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(habits.map((h) => [h.id, h.doneToday])),
   );
@@ -15,6 +19,28 @@ export function HabitList({ habits, title = 'Habits', showStreak = true }: { hab
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Drag order, kept locally so a drop shows at once. Habits added later go last.
+  const [orderIds, setOrderIds] = useState<string[]>(() => habits.map((h) => h.id));
+  const ordered = [...habits].sort((a, b) => {
+    const ia = orderIds.indexOf(a.id);
+    const ib = orderIds.indexOf(b.id);
+    return (ia < 0 ? Infinity : ia) - (ib < 0 ? Infinity : ib);
+  });
+
+  function reorder(next: TodayHabit[]) {
+    const prev = orderIds;
+    const ids = next.map((h) => h.id);
+    setOrderIds(ids);
+    startTransition(async () => {
+      try {
+        await reorderHabits(ids);
+      } catch {
+        setOrderIds(prev);
+        setToast('Couldn’t save the new order. Try again.');
+      }
+    });
+  }
 
   function toggle(h: TodayHabit) {
     const next = !done[h.id];
@@ -49,15 +75,9 @@ export function HabitList({ habits, title = 'Habits', showStreak = true }: { hab
     return n > 60 ? '60+' : String(n);
   };
 
-  return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h2 style={{ margin: 0, fontSize: 15 }}>{title}</h2>
-        <span className="eyebrow">{doneCount} of {habits.length} done</span>
-      </div>
-
-      {habits.map((h) => (
-        <div key={h.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 10px 10px 16px' }}>
+  const renderRow = (h: TodayHabit, handle?: React.ReactNode) => (
+        <div key={h.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: handle ? 4 : 12, padding: handle ? '10px 10px 10px 2px' : '10px 10px 10px 16px' }}>
+          {handle}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>{anchorLabel(h.anchor)}</div>
             <div style={{ fontSize: 15, fontWeight: 600 }}>{h.tiny_action}</div>
@@ -92,7 +112,20 @@ export function HabitList({ habits, title = 'Habits', showStreak = true }: { hab
             )}
           </div>
         </div>
-      ))}
+  );
+
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <h2 style={{ margin: 0, fontSize: 15 }}>{title}</h2>
+        <span className="eyebrow">{doneCount} of {habits.length} done</span>
+      </div>
+
+      {reorderable && habits.length > 1 ? (
+        <SortableList id={`habits-${title}`} items={ordered} label={(h) => h.tiny_action} onReorder={reorder} renderItem={(h, handle) => renderRow(h, handle)} />
+      ) : (
+        ordered.map((h) => renderRow(h))
+      )}
 
       {toast && <div className="toast" role="status">{toast}</div>}
       {checkIn && <CheckIn habit={checkIn} onClose={() => setCheckIn(null)} />}

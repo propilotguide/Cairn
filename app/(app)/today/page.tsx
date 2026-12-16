@@ -103,7 +103,7 @@ export default async function TodayPage() {
 
           {standalone.length > 0 && (
             <section className="today-section">
-              <HabitList habits={standalone} title="Today" />
+              <HabitList habits={standalone} title="Today" reorderable />
             </section>
           )}
 

@@ -125,3 +125,20 @@ export async function retireHabit(habitId: string) {
   await setHabitStatus(habitId, 'retired');
   redirect('/habits');
 }
+
+// Drag-and-drop reorder: `ids` is a list of habits in their new order. Only
+// those habits change, so reordering Today's standalone habits leaves the
+// ones inside stacks where they were.
+export async function reorderHabits(ids: string[]) {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || !ids.every((id) => typeof id === 'string')) {
+    throw new Error('Invalid order');
+  }
+  const { supabase } = await getSessionContext();
+  const results = await Promise.all(
+    ids.map((id, i) => supabase.from('habits').update({ sort_order: i }).eq('id', id)),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+  revalidatePath('/today');
+  revalidatePath('/habits');
+}

@@ -136,3 +136,9 @@ a { color: var(--moss); }
 .link-number { width: 26px; height: 26px; border-radius: 13px; background: var(--moss-tint); color: var(--moss-dark); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
 .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: none; background: transparent; color: var(--ink-2); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* ---- Drag to reorder ---- */
+.drag-handle { width: 44px; height: 44px; flex: none; border: none; background: transparent; color: var(--muted); border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: grab; touch-action: none; }
+.drag-handle:active { cursor: grabbing; }
+.drag-handle:focus-visible { outline: 2px solid var(--moss); outline-offset: -2px; }
+.sortable-row[data-dragging] .card { box-shadow: 0 8px 24px rgba(28,31,29,0.18); }
